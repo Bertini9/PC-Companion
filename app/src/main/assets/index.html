@@ -1,0 +1,41 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>PC Companion</title>
+<style>
+body{margin:0;font-family:system-ui,sans-serif;background:#f1f4f8;color:#1d3557}
+header{background:#1d3557;color:#fff;padding:20px;display:flex;justify-content:space-between}
+h1{margin:0;font-size:1.3rem}h2{font-size:1rem;margin:18px 0 8px}
+main{padding:16px}.btns{display:flex;flex-wrap:wrap;gap:8px}
+button{flex:1;padding:14px;border:0;border-radius:6px;font-size:1rem;background:#457b9d;color:#fff}
+button.stop{background:#e63946}button.big{flex-basis:100%;background:#1d3557}
+input{flex:1 1 100%;padding:14px;font-size:1rem;border:1px solid #c9d3e0;border-radius:6px;box-sizing:border-box}
+#log div{background:#fff;border-left:4px solid #457b9d;padding:10px;margin-bottom:8px;white-space:pre-line}
+#log small{color:#6b7a90;display:block}.gear{background:none;flex:0;padding:0;font-size:1.3rem}
+</style></head><body>
+<header><h1>Il mio PC</h1><button class="gear" onclick="setup()" aria-label="Impostazioni">⚙️</button></header>
+<main>
+<div class="btns"><button class="big" onclick="send('stato')">Aggiorna stato</button></div>
+<h2>Spegni il PC tra…</h2>
+<div class="btns"><button onclick="send('spegni 15')">15 min</button><button onclick="send('spegni 30')">30 min</button>
+<button onclick="send('spegni 60')">1 ora</button><button onclick="send('spegni 120')">2 ore</button>
+<button class="stop" onclick="send('annulla')">Annulla spegnimento</button></div>
+<h2>Avvisami quando finisce…</h2>
+<div class="btns"><input id="prog" placeholder="Nome del programma (es. chrome)">
+<button onclick="send('programma '+prog.value)">Il programma</button>
+<button onclick="send('download')">Il download</button></div>
+<h2>Messaggi dal PC</h2><div id="log"></div>
+</main><script>
+let cfg=JSON.parse(localStorage.cfg||'{}'),es;
+function setup(){const t=prompt('Nome del TOPIC (come nel file del PC)',cfg.topic||'');
+ const p=prompt('PIN',cfg.pin||'');if(t&&p){cfg={topic:t.trim(),pin:p.trim()};
+ localStorage.cfg=JSON.stringify(cfg);listen()}}
+async function send(c){if(!cfg.topic)return setup();
+ try{await fetch('https://ntfy.sh/'+cfg.topic+'-cmd',{method:'POST',body:cfg.pin+' '+c})}
+ catch(e){add('Nessuna connessione a internet.')}}
+function add(t,time){const d=document.createElement('div');
+ d.innerHTML='<small>'+new Date((time||Date.now()/1000)*1000).toLocaleTimeString('it-IT')+'</small>';
+ d.append(t);log.prepend(d)}
+function listen(){if(es)es.close();log.innerHTML='';
+ es=new EventSource('https://ntfy.sh/'+cfg.topic+'/sse?since=1h');
+ es.onmessage=e=>{const m=JSON.parse(e.data);if(m.event==='message')add(m.message,m.time)}}
+cfg.topic?(listen(),send('stato')):setup();
+</script></body></html>
