@@ -1,41 +1,128 @@
 <!doctype html><html lang="it"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>PC Companion</title>
 <style>
-body{margin:0;font-family:system-ui,sans-serif;background:#f1f4f8;color:#1d3557}
-header{background:#1d3557;color:#fff;padding:20px;display:flex;justify-content:space-between}
-h1{margin:0;font-size:1.3rem}h2{font-size:1rem;margin:18px 0 8px}
+body{margin:0;font-family:system-ui,sans-serif;background:#0d131b;color:#e3e9f1;color-scheme:dark}
+header{background:#16202c;color:#fff;border-bottom:1px solid #243142;padding:14px 16px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:5}
+h1{margin:0;font-size:1.25rem;flex:1}h2{font-size:1rem;margin:18px 0 8px}
+#dot{width:14px;height:14px;border-radius:50%;background:#9aa5b5;flex:none}
+#st{font-size:.85rem;opacity:.85;font-weight:400}
 main{padding:16px}.btns{display:flex;flex-wrap:wrap;gap:8px}
-button{flex:1;padding:14px;border:0;border-radius:6px;font-size:1rem;background:#457b9d;color:#fff}
-button.stop{background:#e63946}button.big{flex-basis:100%;background:#1d3557}
-input{flex:1 1 100%;padding:14px;font-size:1rem;border:1px solid #c9d3e0;border-radius:6px;box-sizing:border-box}
-#log div{background:#fff;border-left:4px solid #457b9d;padding:10px;margin-bottom:8px;white-space:pre-line}
-#log small{color:#6b7a90;display:block}.gear{background:none;flex:0;padding:0;font-size:1.3rem}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.card,.item{background:#16202c;border:1px solid #243142;border-radius:8px;padding:10px}
+.card b{display:flex;justify-content:space-between;font-size:.85rem}
+.card span{font-size:1.3rem}canvas{width:100%;height:70px;display:block;margin-top:6px}
+button{flex:1;padding:14px;border:0;border-radius:6px;font-size:1rem;background:#2b5f86;color:#fff}
+button.stop{background:#c4323f}
+input,textarea{flex:1 1 100%;width:100%;padding:14px;font-size:1rem;border:1px solid #243142;border-radius:6px;box-sizing:border-box;background:#16202c;color:#e3e9f1;font-family:inherit;margin-bottom:8px}
+#timer,#up{margin:8px 0 0;color:#8494a8}
+#log div{background:#16202c;border-left:4px solid #4f9dd9;padding:10px;margin-bottom:8px;white-space:pre-line}
+small{color:#8494a8;display:block;margin-bottom:4px}.muted{color:#8494a8}
+.gear,.menu{background:none;flex:none;padding:0 4px;font-size:1.4rem}
+.item{margin-bottom:8px;white-space:pre-wrap;word-break:break-word}
+.item a{color:#4f9dd9;font-size:1.05rem;text-decoration:none}
+.item button{padding:8px 14px;margin-top:8px;font-size:.9rem;flex:none}
+#drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:9}
+#drawer.open{display:block}
+#drawer nav{background:#16202c;width:72%;max-width:280px;height:100%;padding-top:16px;border-right:1px solid #243142}
+#drawer nav p{margin:0 20px 12px;color:#8494a8;font-size:.85rem}
+#drawer nav button{display:block;width:100%;text-align:left;background:none;border-radius:0;padding:16px 20px;font-size:1.05rem}
+#drawer nav button.on{background:#243142;border-left:4px solid #4f9dd9}
 </style></head><body>
-<header><h1>Il mio PC</h1><button class="gear" onclick="setup()" aria-label="Impostazioni">⚙️</button></header>
-<main>
-<div class="btns"><button class="big" onclick="send('stato')">Aggiorna stato</button></div>
+<header><button class="menu" onclick="drawer.classList.add('open')" aria-label="Menu">☰</button>
+<div id="dot"></div><h1><span id="ttl">Il mio PC</span><div id="st">Connessione…</div></h1>
+<button class="gear" onclick="setup()" aria-label="Impostazioni">⚙️</button></header>
+<div id="drawer" onclick="if(event.target==this)this.classList.remove('open')"><nav>
+<p>PC Companion</p>
+<button id="b-pc" class="on" onclick="show('pc')">📊 Il mio PC</button>
+<button id="b-tr" onclick="show('tr')">🔄 Trasferimenti</button>
+</nav></div>
+
+<main id="pc">
+<div class="grid">
+<div class="card"><b>CPU <span id="v0">-</span></b><canvas id="c0"></canvas></div>
+<div class="card"><b>RAM <span id="v1">-</span></b><canvas id="c1"></canvas></div>
+<div class="card"><b>GPU <span id="v2">-</span></b><canvas id="c2"></canvas></div>
+<div class="card"><b>Temp. GPU <span id="v3">-</span></b><canvas id="c3"></canvas></div>
+</div>
 <h2>Spegni il PC tra…</h2>
 <div class="btns"><button onclick="send('spegni 15')">15 min</button><button onclick="send('spegni 30')">30 min</button>
 <button onclick="send('spegni 60')">1 ora</button><button onclick="send('spegni 120')">2 ore</button>
 <button class="stop" onclick="send('annulla')">Annulla spegnimento</button></div>
+<p id="timer"></p>
 <h2>Avvisami quando finisce…</h2>
 <div class="btns"><input id="prog" placeholder="Nome del programma (es. chrome)">
 <button onclick="send('programma '+prog.value)">Il programma</button>
 <button onclick="send('download')">Il download</button></div>
-<h2>Messaggi dal PC</h2><div id="log"></div>
-</main><script>
-let cfg=JSON.parse(localStorage.cfg||'{}'),es;
+<h2>Avvisi recenti</h2><div id="log"></div>
+</main>
+
+<main id="tr" hidden>
+<h2>Nota per il PC</h2>
+<textarea id="note" rows="4" placeholder="Scrivi o incolla un testo: finirà negli appunti del PC"></textarea>
+<div class="btns"><button onclick="sendNote()">Invia nota al PC</button></div>
+<h2>File per il PC</h2>
+<div class="btns"><button onclick="pick.click()">📎 Scegli un file da inviare</button></div>
+<input type="file" id="pick" hidden onchange="sendFiles(this.files)">
+<p id="up"></p>
+<h2>Arrivati dal PC</h2>
+<div id="inbox"><p class="muted">Ancora niente. Sul PC: tasto destro su un file → Invia a → Telefono.</p></div>
+</main>
+
+<script>
+const COL=['#4f9dd9','#a27fe0','#3cc4a6','#f08a5d'],UNIT=['%','%','%','°C'],MAX=150;
+let cfg=JSON.parse(localStorage.cfg||'{}'),src=[],hist=[[],[],[],[]],last=0,ping;
+const T=s=>'https://ntfy.sh/'+cfg.topic+s;
 function setup(){const t=prompt('Nome del TOPIC (come nel file del PC)',cfg.topic||'');
  const p=prompt('PIN',cfg.pin||'');if(t&&p){cfg={topic:t.trim(),pin:p.trim()};
- localStorage.cfg=JSON.stringify(cfg);listen()}}
+ localStorage.cfg=JSON.stringify(cfg);start()}}
+function show(s){pc.hidden=s!=='pc';tr.hidden=s!=='tr';
+ document.getElementById('b-pc').className=s==='pc'?'on':'';document.getElementById('b-tr').className=s==='tr'?'on':'';
+ ttl.textContent=s==='pc'?'Il mio PC':'Trasferimenti';drawer.classList.remove('open');
+ if(s==='pc')for(let i=0;i<4;i++)draw(i)}
 async function send(c){if(!cfg.topic)return setup();
- try{await fetch('https://ntfy.sh/'+cfg.topic+'-cmd',{method:'POST',body:cfg.pin+' '+c})}
+ try{await fetch(T('-cmd'),{method:'POST',body:cfg.pin+' '+c})}
  catch(e){add('Nessuna connessione a internet.')}}
-function add(t,time){const d=document.createElement('div');
- d.innerHTML='<small>'+new Date((time||Date.now()/1000)*1000).toLocaleTimeString('it-IT')+'</small>';
- d.append(t);log.prepend(d)}
-function listen(){if(es)es.close();log.innerHTML='';
- es=new EventSource('https://ntfy.sh/'+cfg.topic+'/sse?since=1h');
- es.onmessage=e=>{const m=JSON.parse(e.data);if(m.event==='message')add(m.message,m.time)}}
-cfg.topic?(listen(),send('stato')):setup();
+function when(t){return new Date((t||Date.now()/1000)*1000).toLocaleString('it-IT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}
+function add(t,time){const d=document.createElement('div');d.innerHTML='<small>'+when(time)+'</small>';d.append(t);log.prepend(d)}
+function draw(i){const c=document.getElementById('c'+i),r=devicePixelRatio,w=c.clientWidth,h=c.clientHeight;
+ if(!w)return;c.width=w*r;c.height=h*r;const x=c.getContext('2d');x.scale(r,r);
+ x.strokeStyle='#243142';for(let k=1;k<4;k++){x.beginPath();x.moveTo(0,h*k/4);x.lineTo(w,h*k/4);x.stroke()}
+ const d=hist[i];if(d.length<2)return;const st=w/(MAX-1),y=v=>h-Math.min(v,100)/100*h;
+ x.beginPath();d.forEach((v,k)=>{const px=w-(d.length-1-k)*st;k?x.lineTo(px,y(v)):x.moveTo(px,y(v))});
+ x.strokeStyle=COL[i];x.lineWidth=2;x.stroke();
+ x.lineTo(w,h);x.lineTo(w-(d.length-1)*st,h);x.fillStyle=COL[i]+'33';x.fill()}
+function status(){const on=Date.now()-last<50000,c=hist[0].slice(-5),g=hist[2].slice(-5),
+ avg=a=>a.reduce((s,v)=>s+v,0)/(a.length||1),idle=avg(c)<10&&avg(g)<10;
+ dot.style.background=!last?'#9aa5b5':!on?'#e63946':idle?'#f4a261':'#2ecc71';
+ st.textContent=!last?'Connessione…':!on?'Spento o non raggiungibile':idle?'Online, inattivo':'Online, al lavoro'}
+function msg(e){const m=JSON.parse(e.data);return m.event==='message'?m:null}
+function onLive(e){const m=msg(e);if(!m)return;const d=JSON.parse(m.message);last=Date.now();
+ d.s.forEach(s=>s.forEach((v,i)=>{if(v>=0){hist[i].push(v);if(hist[i].length>MAX)hist[i].shift()}}));
+ for(let i=0;i<4;i++){const v=hist[i].at(-1);document.getElementById('v'+i).textContent=v==null?'n/d':v+UNIT[i];draw(i)}
+ timer.textContent=d.t?'Spegnimento tra '+Math.ceil(d.t/60)+' min.':'';status()}
+// --- Trasferimenti ---
+async function sendNote(){const t=note.value.trim();if(!t)return;
+ await send('nota '+t.slice(0,3900));note.value='';up.textContent='Nota inviata ✅ La trovi negli appunti del PC (Ctrl+V).'}
+async function sendFiles(fs){for(const f of fs){
+ if(f.size>15e6){up.textContent=f.name+' è troppo grande (massimo 15 MB).';continue}
+ up.textContent='Invio di '+f.name+' in corso…';
+ try{const r=await fetch(T('-cmd')+'?filename='+encodeURIComponent(f.name)+'&message='+encodeURIComponent(cfg.pin+' file'),{method:'PUT',body:f});
+  up.textContent=r.ok?f.name+' inviato ✅ Sul PC lo trovi in Download\\PC Companion.':'Invio non riuscito ('+r.status+').'}
+ catch(e){up.textContent='Invio non riuscito: controlla la connessione.'}}pick.value=''}
+function copy(t,b){const x=document.createElement('textarea');x.value=t;document.body.append(x);x.select();
+ document.execCommand('copy');x.remove();b.textContent='Copiato ✓'}
+function onShare(e){const m=msg(e);if(!m)return;inbox.querySelector('.muted')?.remove();
+ const d=document.createElement('div');d.className='item';d.innerHTML='<small>'+when(m.time)+'</small>';
+ if(m.attachment){const a=document.createElement('a');a.href=m.attachment.url;
+  a.textContent='⬇️ '+m.attachment.name+' ('+Math.max(1,Math.round(m.attachment.size/1024))+' KB)';d.append(a)}
+ else{d.append(m.message);const b=document.createElement('button');b.textContent='Copia';b.onclick=()=>copy(m.message,b);d.append(document.createElement('br'),b)}
+ inbox.prepend(d)}
+function live(){if(!document.hidden)send('live')}
+function start(){src.forEach(s=>s.close());log.innerHTML='';
+ const sub=(t,f)=>{const s=new EventSource(T(t));s.onmessage=f;src.push(s)};
+ src=[];sub('/sse?since=1h',e=>{const m=msg(e);if(m)add(m.message,m.time)});
+ sub('-live/sse',onLive);sub('-share/sse?since=3h',onShare);
+ clearInterval(ping);live();ping=setInterval(live,30000)}
+document.addEventListener('visibilitychange',live);setInterval(status,5000);
+cfg.topic?start():setup();
 </script></body></html>
